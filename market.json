@@ -1,6 +1,6 @@
 {
-  "updated_at": "04:12 03/12",
-  "time": "04:12 03/12",
+  "updated_at": "07:00 03/12",
+  "time": "07:00 03/12",
   "vnindex": {
     "val": "1,669.74",
     "raw": 1669.74,
@@ -183,23 +183,23 @@
   "stocks": {
     "HSG": {
       "price": 10.0,
-      "pct": "-0.99%",
-      "isUp": false
+      "pct": "+0.00%",
+      "isUp": true
     },
     "VND": {
       "price": 13.5,
-      "pct": "-0.74%",
-      "isUp": false
+      "pct": "+0.00%",
+      "isUp": true
     },
     "VCK": {
       "price": 24.9,
-      "pct": "-2.35%",
-      "isUp": false
+      "pct": "+0.00%",
+      "isUp": true
     },
     "SHB": {
       "price": 10.3,
-      "pct": "-1.44%",
-      "isUp": false
+      "pct": "+0.00%",
+      "isUp": true
     }
   },
   "gold": {
@@ -378,15 +378,15 @@
       3685.5,
       3561.9,
       3665.8,
-      3688.2
+      3670.5
     ]
   },
   "gas": {
     "e10": "19.050"
   },
   "aqi": {
-    "us_aqi": 154,
-    "pm2_5": 59.8,
+    "us_aqi": 173,
+    "pm2_5": 86.9,
     "source": "AQICN Hà Nội"
   },
   "photos": [
