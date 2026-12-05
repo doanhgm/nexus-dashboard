@@ -261,7 +261,9 @@
 
   .remember-list {
     display: grid;
-    align-content: start;
+    flex: 1;
+    min-height: 0;
+    grid-auto-rows: 1fr;
     gap: 6px;
     overflow-y: auto;
     margin: 8px 0 0;
@@ -277,13 +279,13 @@
     border: 1px solid #202c3a;
     border-radius: 9px;
     padding: 6px 8px;
-    font-size: 13px;
+    font-size: 14px;
     line-height: 1.2;
     overflow-wrap: break-word;
   }
   .remember-list li > div { min-width: 0; }
   .remember-date { flex: none; min-width: 37px; color: var(--gold); font-weight: 700; }
-  .remember-detail { display: block; margin-top: 2px; font-size: 10px; color: var(--muted); }
+  .remember-detail { display: block; margin-top: 2px; font-size: 11px; color: var(--muted); }
   .remember-list li.remember-soon { border-color: rgba(250, 204, 21, 0.45); }
   .remember-soon .remember-detail { color: var(--gold); }
   .remember-list li.remember-today {
@@ -967,11 +969,9 @@ async function loadMarketJSON() {
 /* ===== 9. NGÀY CẦN NHỚ ===== */
 const DAY_MS = 86400000;
 const REMINDER_NOTICE_DAYS = 7;
-const REMINDERS_PER_PAGE = 5;
+const VISIBLE_REMINDER_COUNT = 5;
 let reminders = [];
-let upcomingReminders = [];
 let reminderDay = null;
-let reminderPage = 0;
 
 function getUpcomingReminders(entries, today) {
   const pending = new Set(entries);
@@ -999,24 +999,17 @@ function formatReminderDate(day, month) {
 
 function renderReminders(reset = false) {
   const today = Math.floor(Date.now() / DAY_MS + VIETNAM_UTC_OFFSET) * DAY_MS;
-  if (reset || today !== reminderDay) {
-    reminderDay = today;
-    reminderPage = 0;
-    upcomingReminders = getUpcomingReminders(reminders, today);
+  if (!reset && today === reminderDay) return;
+  reminderDay = today;
+  const upcoming = getUpcomingReminders(reminders, today).slice(0, VISIBLE_REMINDER_COUNT);
 
-    const badge = document.getElementById("rememberBadge");
-    const next = upcomingReminders[0];
-    badge.hidden = !next || next.daysLeft > REMINDER_NOTICE_DAYS;
-    badge.textContent = badge.hidden ? "" : next.daysLeft === 0 ? "Hôm nay" : "Sắp đến";
-  } else {
-    const pageCount = Math.ceil(upcomingReminders.length / REMINDERS_PER_PAGE);
-    if (pageCount < 2) return;
-    reminderPage = (reminderPage + 1) % pageCount;
-  }
+  const badge = document.getElementById("rememberBadge");
+  const next = upcoming[0];
+  badge.hidden = !next || next.daysLeft > REMINDER_NOTICE_DAYS;
+  badge.textContent = badge.hidden ? "" : next.daysLeft === 0 ? "Hôm nay" : "Sắp đến";
 
   const rows = document.createDocumentFragment();
-  const offset = reminderPage * REMINDERS_PER_PAGE;
-  for (const { entry, date, daysLeft } of upcomingReminders.slice(offset, offset + REMINDERS_PER_PAGE)) {
+  for (const { entry, date, daysLeft } of upcoming) {
     const row = document.createElement("li");
     const dateLabel = document.createElement("time");
     dateLabel.className = "remember-date";
