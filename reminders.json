@@ -1,1 +1,15 @@
-[]
+[
+  { "title": "Sinh nhật Culi trong nhà", "day": 21, "month": 11 },
+  { "title": "Sinh nhật Sen", "day": 16, "month": 3 },
+  { "title": "Sinh nhật Bơ lợn", "day": 22, "month": 7 },
+  { "title": "Sinh nhật mẹ Diệp", "day": 13, "month": 11 },
+  { "title": "Sinh nhật mẹ Minh", "day": 10, "month": 9 },
+  { "title": "Sinh nhật bố Thu", "day": 20, "month": 2 },
+  { "title": "Ngày bắt đầu bị lừa", "day": 27, "month": 7, "originYear": 2018 },
+  { "title": "Ngày cưới", "day": 9, "month": 10 },
+  { "title": "Giỗ bố Thắng", "day": 6, "month": 11, "lunar": true },
+  { "title": "Giỗ ông nội Thiệp", "day": 11, "month": 6, "lunar": true },
+  { "title": "Giỗ bà nội", "day": 27, "month": 5, "lunar": true },
+  { "title": "Giỗ bà ngoại", "day": 22, "month": 4, "lunar": true },
+  { "title": "Giỗ chú Tuyến", "day": 24, "month": 4, "lunar": true }
+]

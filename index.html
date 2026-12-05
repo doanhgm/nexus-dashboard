@@ -272,7 +272,7 @@
     display: flex;
     align-items: center;
     gap: 9px;
-    min-height: 34px;
+    min-height: 38px;
     background: #0b1118;
     border: 1px solid #202c3a;
     border-radius: 9px;
@@ -281,8 +281,16 @@
     line-height: 1.2;
     overflow-wrap: break-word;
   }
-  .remember-list li span { min-width: 0; }
-  .remember-date { flex: none; color: var(--gold); font-weight: 700; white-space: nowrap; }
+  .remember-list li > div { min-width: 0; }
+  .remember-date { flex: none; min-width: 37px; color: var(--gold); font-weight: 700; }
+  .remember-detail { display: block; margin-top: 2px; font-size: 10px; color: var(--muted); }
+  .remember-list li.remember-soon { border-color: rgba(250, 204, 21, 0.45); }
+  .remember-soon .remember-detail { color: var(--gold); }
+  .remember-list li.remember-today {
+    background: rgba(56, 189, 248, 0.14);
+    border-color: var(--cyan);
+  }
+  .remember-today .remember-date, .remember-today .remember-detail { color: #bae6fd; }
   .remember-empty { color: var(--muted); }
   .footer { font-size: 9.5px; color: #6f7c89; line-height: 1.1; }
 
@@ -452,7 +460,10 @@
 
   <!-- Cột 3 dưới: Ngày cần nhớ -->
   <section class="card" aria-labelledby="rememberTitle">
-    <div id="rememberTitle" class="cal-title">Ngày cần nhớ</div>
+    <div class="cal-header">
+      <span id="rememberTitle" class="cal-title">Ngày cần nhớ</span>
+      <span id="rememberBadge" class="cal-badge" aria-live="polite" hidden></span>
+    </div>
     <ul id="remindersList" class="remember-list">
       <li class="remember-empty">Chưa có ngày cần nhớ.</li>
     </ul>
@@ -467,6 +478,7 @@ const CONFIG = {
   longitude: 105.82,
   timezone: "Asia/Bangkok"
 };
+const VIETNAM_UTC_OFFSET = 7 / 24;
 
 /* ===== 2. THUẬT TOÁN TÍNH THIÊN VĂN LỊCH ÂM VIỆT NAM ===== */
 function calculateLunarDate(d, m, y) {
@@ -487,11 +499,14 @@ function calculateLunarDate(d, m, y) {
     let C1 = (0.1734 - 0.000393 * T) * Math.sin(M * dr) + 0.0021 * Math.sin(2 * dr * M);
     C1 = C1 - 0.4068 * Math.sin(Mpr * dr) + 0.0161 * Math.sin(2 * dr * Mpr) - 0.0004 * Math.sin(3 * dr * Mpr);
     C1 = C1 + 0.0104 * Math.sin(2 * dr * F) - 0.0051 * Math.sin((M + Mpr) * dr) - 0.0074 * Math.sin((M - Mpr) * dr);
+    C1 += 0.0004 * Math.sin((2 * F + M) * dr) - 0.0004 * Math.sin((2 * F - M) * dr);
+    C1 += -0.0006 * Math.sin((2 * F + Mpr) * dr) + 0.0010 * Math.sin((2 * F - Mpr) * dr);
+    C1 += 0.0005 * Math.sin((2 * Mpr + M) * dr);
     const deltat = (T < -11) ? (0.001 + 0.000839 * T + 0.0002261 * T2) : (-0.000078 + 0.0000025 * T + 0.0000202 * T2);
-    return Math.floor(Jd1 + C1 - deltat + 0.5 + 7 / 24);
+    return Math.floor(Jd1 + C1 - deltat + 0.5 + VIETNAM_UTC_OFFSET);
   }
   function sunLong(jdn) {
-    const T = (jdn - 2451545.0 + 0.5 - 7 / 24) / 36525;
+    const T = (jdn - 2451545.0 - 0.5 - VIETNAM_UTC_OFFSET) / 36525;
     const dr = PI / 180;
     const M = 357.52910 + 35999.05030 * T;
     const L0 = 280.46645 + 36000.76983 * T;
@@ -514,11 +529,13 @@ function calculateLunarDate(d, m, y) {
     return nm11;
   }
   let p11 = getL11(y), b11 = p11;
+  let lYear = y;
   if (p11 >= nm) {
     p11 = getL11(y - 1);
     b11 = getL11(y);
   } else {
     b11 = getL11(y + 1);
+    lYear++;
   }
   const k_diff = Math.floor(0.5 + (nm - p11) / 29.530588853);
   const tot_m = Math.floor(0.5 + (b11 - p11) / 29.530588853);
@@ -533,15 +550,14 @@ function calculateLunarDate(d, m, y) {
   let lMonth = k_diff + 11;
   if (tot_m > 12 && k_diff >= leapMonth) lMonth = k_diff + 10;
   if (lMonth > 12) lMonth -= 12;
-  let lYear = y;
-  if (lMonth >= 11 && m < 3) lYear = y - 1;
-  else if (lMonth < 5 && m > 10) lYear = y + 1;
+  if (lMonth >= 11 && k_diff < 4) lYear--;
+  const isLeap = tot_m > 12 && k_diff === leapMonth;
 
   const CAN = ["Giáp", "Ất", "Bính", "Đinh", "Mậu", "Kỷ", "Canh", "Tân", "Nhâm", "Quý"];
   const CHI = ["Tý", "Sửu", "Dần", "Mão", "Thìn", "Tỵ", "Ngọ", "Mùi", "Thân", "Dậu", "Tuất", "Hợi"];
   const canChiYear = CAN[(lYear + 6) % 10] + " " + CHI[(lYear + 8) % 12];
   const canChiDay = CAN[(jdn + 9) % 10] + " " + CHI[(jdn + 1) % 12];
-  return { day: lDay, month: lMonth, year: lYear, canChiYear, canChiDay };
+  return { day: lDay, month: lMonth, year: lYear, isLeap, canChiYear, canChiDay };
 }
 
 const SOLAR_HOLIDAYS = {
@@ -949,43 +965,118 @@ async function loadMarketJSON() {
 }
 
 /* ===== 9. NGÀY CẦN NHỚ ===== */
+const DAY_MS = 86400000;
+const REMINDER_NOTICE_DAYS = 7;
+const REMINDERS_PER_PAGE = 5;
+let reminders = [];
+let upcomingReminders = [];
+let reminderDay = null;
+let reminderPage = 0;
+
+function getUpcomingReminders(entries, today) {
+  const pending = new Set(entries);
+  const upcoming = [];
+  // Một vòng năm âm lịch có thể dài tới 385 ngày khi có tháng nhuận.
+  for (let daysLeft = 0; daysLeft < 400 && pending.size; daysLeft++) {
+    const date = new Date(today + daysLeft * DAY_MS);
+    const day = date.getUTCDate(), month = date.getUTCMonth() + 1, year = date.getUTCFullYear();
+    const lunar = calculateLunarDate(day, month, year);
+    for (const entry of pending) {
+      const matches = entry.lunar
+        ? !lunar.isLeap && lunar.day === entry.day && lunar.month === entry.month
+        : day === entry.day && month === entry.month;
+      if (!matches || (entry.originYear && year < entry.originYear)) continue;
+      upcoming.push({ entry, date, daysLeft });
+      pending.delete(entry);
+    }
+  }
+  return upcoming;
+}
+
+function formatReminderDate(day, month) {
+  return ("0" + day).slice(-2) + "/" + ("0" + month).slice(-2);
+}
+
+function renderReminders(reset = false) {
+  const today = Math.floor(Date.now() / DAY_MS + VIETNAM_UTC_OFFSET) * DAY_MS;
+  if (reset || today !== reminderDay) {
+    reminderDay = today;
+    reminderPage = 0;
+    upcomingReminders = getUpcomingReminders(reminders, today);
+
+    const badge = document.getElementById("rememberBadge");
+    const next = upcomingReminders[0];
+    badge.hidden = !next || next.daysLeft > REMINDER_NOTICE_DAYS;
+    badge.textContent = badge.hidden ? "" : next.daysLeft === 0 ? "Hôm nay" : "Sắp đến";
+  } else {
+    const pageCount = Math.ceil(upcomingReminders.length / REMINDERS_PER_PAGE);
+    if (pageCount < 2) return;
+    reminderPage = (reminderPage + 1) % pageCount;
+  }
+
+  const rows = document.createDocumentFragment();
+  const offset = reminderPage * REMINDERS_PER_PAGE;
+  for (const { entry, date, daysLeft } of upcomingReminders.slice(offset, offset + REMINDERS_PER_PAGE)) {
+    const row = document.createElement("li");
+    const dateLabel = document.createElement("time");
+    dateLabel.className = "remember-date";
+    dateLabel.dateTime = date.toISOString().slice(0, 10);
+    dateLabel.textContent = formatReminderDate(date.getUTCDate(), date.getUTCMonth() + 1);
+
+    const details = [];
+    if (entry.lunar) details.push(formatReminderDate(entry.day, entry.month) + " ÂL");
+    if (entry.originYear) details.push("Mốc " + entry.originYear);
+    if (daysLeft === 0) {
+      row.className = "remember-today";
+      details.unshift("Hôm nay");
+    } else if (daysLeft <= REMINDER_NOTICE_DAYS) {
+      row.className = "remember-soon";
+      details.unshift(daysLeft === 1 ? "Ngày mai" : "Còn " + daysLeft + " ngày");
+    }
+
+    const description = document.createElement("div");
+    description.textContent = entry.title;
+    if (details.length) {
+      const detail = document.createElement("span");
+      detail.className = "remember-detail";
+      detail.textContent = details.join(" • ");
+      description.appendChild(detail);
+    }
+    row.appendChild(dateLabel);
+    row.appendChild(description);
+    rows.appendChild(row);
+  }
+  if (!rows.firstChild) {
+    const empty = document.createElement("li");
+    empty.className = "remember-empty";
+    empty.textContent = "Chưa có ngày cần nhớ.";
+    rows.appendChild(empty);
+  }
+
+  const list = document.getElementById("remindersList");
+  list.textContent = "";
+  list.appendChild(rows);
+}
+
 async function loadReminders() {
   try {
     const res = await fetch("./reminders.json", { cache: "no-cache" });
-    if (!res.ok) return;
-    const reminders = await res.json();
-    if (!Array.isArray(reminders)) return;
-
-    const rows = document.createDocumentFragment();
-    for (const reminder of reminders) {
-      if (!reminder || typeof reminder.title !== "string" || !reminder.title.trim() ||
-          typeof reminder.date !== "string" || !reminder.date.trim()) continue;
-      const row = document.createElement("li");
-      const date = document.createElement("span");
-      date.className = "remember-date";
-      date.textContent = reminder.date;
-      const title = document.createElement("span");
-      title.textContent = reminder.title;
-      row.appendChild(date);
-      row.appendChild(title);
-      rows.appendChild(row);
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data)) {
+        reminders = data.filter(entry => entry && typeof entry.title === "string" && entry.title.trim() &&
+          Number.isInteger(entry.day) && entry.day >= 1 && entry.day <= 31 &&
+          Number.isInteger(entry.month) && entry.month >= 1 && entry.month <= 12);
+      }
     }
-    if (!rows.firstChild) {
-      const empty = document.createElement("li");
-      empty.className = "remember-empty";
-      empty.textContent = "Chưa có ngày cần nhớ.";
-      rows.appendChild(empty);
-    }
-
-    const list = document.getElementById("remindersList");
-    list.textContent = "";
-    list.appendChild(rows);
   } catch (e) {
     // Giữ danh sách đang hiển thị khi mất kết nối.
   }
+  renderReminders(true);
 }
 
 loadReminders();
+setInterval(renderReminders, 12000);
 loadMarketJSON();
 setInterval(loadMarketJSON, 60000);
 
